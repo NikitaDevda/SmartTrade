@@ -88,7 +88,7 @@ def clean_frame(df: pd.DataFrame, resolution: str) -> tuple[pd.DataFrame, dict]:
 
     # 3) datetime processing
     # Weekend sessions (e.g. Budget day) can be real, so count them, don't drop them.
-    stats["weekend_rows_kept"] = int((df["datetime"].dt.dayofweek >= 5).sum())
+    stats["weekend_rows_kept"] = int((df["datetime"].dt.day_of_week >= 5).sum())
     if is_daily(resolution):
         df["datetime"] = df["datetime"].dt.normalize()   # 05:30 -> 00:00
         stats["dropped_outside_session"] = 0
