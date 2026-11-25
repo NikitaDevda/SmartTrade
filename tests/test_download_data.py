@@ -5,7 +5,7 @@ import pytest
 from smarttrade.data import download_data as dd
 from smarttrade.data.download_data import (
     FyersDataError, RateLimiter, build_chunks, candles_to_frame,
-    fetch_chunk, merge_frames, timeframe_label,
+    fetch_chunk, fetch_partial_chunk, merge_frames, timeframe_label,
 )
 
 
@@ -99,3 +99,28 @@ def test_fetch_chunk_retries_on_rate_limit_then_succeeds():
     ])
     assert len(fetch_chunk(fake, RateLimiter(0), "NSE:X-EQ", "D", D1, D2)) == 1
     assert fake.calls == 2
+
+class LimitFyers:
+    """Rejects any request whose range_from is before `limit` (like a plan's history limit)."""
+
+    def __init__(self, limit: date):
+        self.limit = limit.isoformat()
+        self.accepted_from: list[str] = []
+
+    def history(self, data):
+        if data["range_from"] < self.limit:
+            return {"s": "error", "code": -50, "message": "Invalid input"}
+        self.accepted_from.append(data["range_from"])
+        return {"s": "ok", "candles": [[1, 1, 1, 1, 1, 1]]}
+
+
+def test_partial_chunk_finds_earliest_valid_start():
+    fake = LimitFyers(date(2026, 1, 20))
+    candles = fetch_partial_chunk(fake, RateLimiter(0), "NSE:X-EQ", "15", date(2026, 1, 1), date(2026, 1, 31))
+    assert candles
+    assert min(fake.accepted_from) == "2026-01-20"
+
+
+def test_partial_chunk_returns_empty_when_nothing_is_valid():
+    fake = LimitFyers(date(2026, 3, 1))
+    assert fetch_partial_chunk(fake, RateLimiter(0), "NSE:X-EQ", "15", date(2026, 1, 1), date(2026, 1, 31)) == []

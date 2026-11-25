@@ -165,7 +165,29 @@ def fetch_chunk(fyers, limiter: RateLimiter, symbol: str, resolution: str,
 
     raise FyersDataError(f"{symbol} [{resolution}] {start}..{end}: failed after {MAX_RETRIES} retries")
 
+# ------------------
+def fetch_partial_chunk(fyers, limiter: RateLimiter, symbol: str, resolution: str,
+                        start: date, end: date) -> list[list]:
+    """[start, end] was rejected because `start` is older than the plan's history limit.
 
+    Binary-search the earliest start date the API accepts (about 7 calls for a
+    95-day window), then return the candles from there to `end`.
+    """
+    lo, hi = 0, (end - start).days       # day offsets; offset 0 is known-bad, `hi` assumed good
+    best: list[list] | None = None
+    while lo < hi:
+        mid = (lo + hi) // 2
+        try:
+            best = fetch_chunk(fyers, limiter, symbol, resolution, start + timedelta(days=mid), end)
+            hi = mid                      # accepted: try an even earlier start
+        except FyersDataError:
+            lo = mid + 1                  # still too old
+    if best is None:                      # never accepted: try the last day on its own
+        try:
+            best = fetch_chunk(fyers, limiter, symbol, resolution, start + timedelta(days=hi), end)
+        except FyersDataError:
+            return []
+    return best
 # --------------------------------------------------------------------------
 # Download one (symbol, timeframe)
 # --------------------------------------------------------------------------
@@ -191,7 +213,11 @@ def download_one(fyers, limiter: RateLimiter, symbol: str, resolution: str, full
             candles = fetch_chunk(fyers, limiter, symbol, resolution, c_start, c_end)
         except FyersDataError as exc:
             if frames and boundary_ok:
-                log.warning("Reached history limit for %s [%s]; stopping. (%s)", symbol, resolution, exc)
+                log.warning("History limit hit for %s [%s] (%s). Searching earliest valid date...",
+                            symbol, resolution, exc)
+                partial = fetch_partial_chunk(fyers, limiter, symbol, resolution, c_start, c_end)
+                if partial:
+                    frames.append(candles_to_frame(partial))
                 break
             raise
         log.info("%s [%s] %s..%s -> %d candles", symbol, resolution, c_start, c_end, len(candles))
