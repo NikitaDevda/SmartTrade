@@ -1,0 +1,37 @@
+# Secrets
+.env
+*.token
+access_token*.json
+
+# Virtual env
+venv/
+.venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Data and artifacts (large / regenerable)
+data/raw/*
+data/processed/*
+data/features/*
+artifacts/*
+reports/*
+logs/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+!data/features/.gitkeep
+!artifacts/.gitkeep
+!reports/.gitkeep
+!logs/.gitkeep
+
+# Notebooks
+.ipynb_checkpoints/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
