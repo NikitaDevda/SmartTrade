@@ -13,8 +13,11 @@ data:
   timeframes:
     - "D"      # daily
     - "15"     # 15-minute
-  start_date: "2021-12-01"
-  end_date: "2026-11-25"
+  start_date: "2021-12-01"      # default start
+  start_dates:                  # per-timeframe override
+    "D": "2021-12-01"
+    "15": "2025-11-26"
+  end_date: "today"
 
 paths:
   raw: data/raw

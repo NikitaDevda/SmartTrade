@@ -36,6 +36,7 @@ class Settings:
     timeframes: list[str]
     start_date: str
     end_date: str
+    start_dates: dict[str, str]
     raw_dir: Path
     processed_dir: Path
     features_dir: Path
@@ -71,6 +72,7 @@ def load_settings() -> Settings:
         timeframes=[str(t) for t in cfg["data"]["timeframes"]],
         start_date=str(cfg["data"]["start_date"]),
         end_date=str(cfg["data"]["end_date"]),
+        start_dates={str(k): str(v) for k, v in cfg["data"].get("start_dates", {}).items()},
         raw_dir=_resolve(paths["raw"]),
         processed_dir=_resolve(paths["processed"]),
         features_dir=_resolve(paths["features"]),
